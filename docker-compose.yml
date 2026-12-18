@@ -1,0 +1,25 @@
+services:
+  canvas-knowledge:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: canvas-knowledge
+    ports:
+      - "8080:8080"
+    volumes:
+      - canvas_knowledge_data:/data
+    environment:
+      - DATA_DIR=/data
+      - DB_PATH=/data/canvas_knowledge.db
+      - STATIC_DIR=/app/static
+    restart: unless-stopped
+    mem_limit: 256m
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/api/v1/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  canvas_knowledge_data:
