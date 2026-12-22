@@ -1,6 +1,15 @@
 export type TopicStatus = "TO_LEARN" | "LEARNING" | "LEARNED";
 
-export type ReferenceType = "DOC" | "VIDEO" | "BOOK" | "COURSE" | "OTHER";
+export type ReferenceType =
+  | "DOC"
+  | "VIDEO"
+  | "YOUTUBE"
+  | "LLM_CHAT"
+  | "PDF"
+  | "WEB"
+  | "BOOK"
+  | "COURSE"
+  | "OTHER";
 
 export interface BreadcrumbItem {
   id: string;
@@ -14,8 +23,12 @@ export interface TopicSummary {
   description: string;
   status: TopicStatus;
   position: number;
+  is_daily_focus: boolean;
+  last_studied_at: string | null;
+  study_count: number;
   children_count: number;
   references_count: number;
+  completed_references_count: number;
   has_cheat_sheet: boolean;
   total_leaves: number;
   learned_leaves: number;
@@ -39,6 +52,8 @@ export interface TopicReference {
   title: string;
   url: string;
   ref_type: ReferenceType;
+  note: string;
+  is_completed: boolean;
   created_at: string;
 }
 

@@ -8,14 +8,49 @@ import type {
 } from "./types";
 
 const BASE_URL = "/api/v1";
+const TOKEN_STORAGE_KEY = "canvas_api_token";
+
+export class AuthRequiredError extends Error {
+  constructor(message = "Se requiere token de acceso") {
+    super(message);
+    this.name = "AuthRequiredError";
+  }
+}
+
+export function getStoredApiToken(): string {
+  try {
+    return localStorage.getItem(TOKEN_STORAGE_KEY) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+export function setStoredApiToken(token: string): void {
+  try {
+    const trimmed = token.trim();
+    if (trimmed) {
+      localStorage.setItem(TOKEN_STORAGE_KEY, trimmed);
+    } else {
+      localStorage.removeItem(TOKEN_STORAGE_KEY);
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const token = getStoredApiToken();
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    ...(init?.headers as Record<string, string> | undefined),
+  };
+  if (token && !headers.Authorization) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+
   const res = await fetch(`${BASE_URL}${path}`, {
-    headers: {
-      "Content-Type": "application/json",
-      ...(init?.headers ?? {}),
-    },
     ...init,
+    headers,
   });
 
   if (!res.ok) {
@@ -28,6 +63,9 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     } catch {
       // ignore non-JSON body
     }
+    if (res.status === 401) {
+      throw new AuthRequiredError(detail);
+    }
     throw new Error(detail);
   }
 
@@ -38,9 +76,25 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const api = {
+  getAuthStatus(): Promise<{ auth_required: boolean }> {
+    return request<{ auth_required: boolean }>("/auth/status");
+  },
+
+  async verifyToken(token: string): Promise<boolean> {
+    await request<{ ok: boolean }>("/auth/verify", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token.trim()}` },
+    });
+    return true;
+  },
+
   getTree(rootId?: string | null): Promise<TopicTreeNode[]> {
     const params = rootId ? `?root_id=${encodeURIComponent(rootId)}` : "";
     return request<TopicTreeNode[]>(`/topics/tree${params}`);
+  },
+
+  getStudyToday(): Promise<KanbanCard[]> {
+    return request<KanbanCard[]>("/study/today");
   },
 
   getKanban(opts: {
@@ -65,6 +119,7 @@ export const api = {
     description: string;
     status: TopicStatus;
     cheat_sheet?: string;
+    is_daily_focus?: boolean;
   }): Promise<TopicDetail> {
     return request<TopicDetail>("/topics", {
       method: "POST",
@@ -81,10 +136,21 @@ export const api = {
       description?: string;
       status?: TopicStatus;
       cheat_sheet?: string;
+      is_daily_focus?: boolean;
     }
   ): Promise<TopicDetail> {
     return request<TopicDetail>(`/topics/${encodeURIComponent(topicId)}`, {
       method: "PATCH",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  studyCheckin(
+    topicId: string,
+    payload: { mark_learning?: boolean; keep_daily_focus?: boolean } = {}
+  ): Promise<TopicDetail> {
+    return request<TopicDetail>(`/topics/${encodeURIComponent(topicId)}/study-checkin`, {
+      method: "POST",
       body: JSON.stringify(payload),
     });
   },
@@ -97,10 +163,26 @@ export const api = {
 
   addReference(
     topicId: string,
-    payload: { title: string; url: string; ref_type: ReferenceType }
+    payload: { title: string; url: string; ref_type: ReferenceType; note?: string }
   ): Promise<TopicReference> {
     return request<TopicReference>(`/topics/${encodeURIComponent(topicId)}/references`, {
       method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  updateReference(
+    refId: string,
+    payload: {
+      title?: string;
+      url?: string;
+      ref_type?: ReferenceType;
+      note?: string;
+      is_completed?: boolean;
+    }
+  ): Promise<TopicReference> {
+    return request<TopicReference>(`/references/${encodeURIComponent(refId)}`, {
+      method: "PATCH",
       body: JSON.stringify(payload),
     });
   },

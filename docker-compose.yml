@@ -12,6 +12,7 @@ services:
       - DATA_DIR=/data
       - DB_PATH=/data/canvas_knowledge.db
       - STATIC_DIR=/app/static
+      - CANVAS_API_TOKEN=${CANVAS_API_TOKEN:-}
     restart: unless-stopped
     mem_limit: 256m
     healthcheck:

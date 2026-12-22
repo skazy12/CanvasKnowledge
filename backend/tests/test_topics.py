@@ -4,9 +4,13 @@ from fastapi.testclient import TestClient
 from app.main import create_app
 
 
-def make_client(tmp_path: Path) -> TestClient:
+def make_client(tmp_path: Path, api_token: str = "") -> TestClient:
     db_file = tmp_path / "test_canvas.db"
-    app = create_app(db_path=db_file, static_dir=tmp_path / "no_static")
+    app = create_app(
+        db_path=db_file,
+        static_dir=tmp_path / "no_static",
+        api_token=api_token,
+    )
     return TestClient(app)
 
 
@@ -111,3 +115,86 @@ def test_seed_and_export(tmp_path: Path):
     exported = client.get("/api/v1/export").json()
     assert len(exported["topics"]) == seed_res["inserted_topics"]
     assert len(exported["references"]) >= 1
+
+
+def test_study_focus_batch_refs_pdf_and_token_auth(tmp_path: Path):
+    client = make_client(tmp_path, api_token="secret-homelab-token")
+
+    assert client.get("/api/v1/health").json()["auth_required"] is True
+    assert client.get("/api/v1/auth/status").json() == {"auth_required": True}
+    unauth = client.post("/api/v1/topics", json={"title": "Kafka"})
+    assert unauth.status_code == 401
+
+    headers = {"Authorization": "Bearer secret-homelab-token"}
+    assert client.post("/api/v1/auth/verify", headers=headers).status_code == 200
+
+    kafka = client.post(
+        "/api/v1/topics",
+        json={"title": "Kafka", "is_daily_focus": True},
+        headers=headers,
+    ).json()
+    part = client.post(
+        "/api/v1/topics",
+        json={"title": "Particionamiento", "parent_id": kafka["id"]},
+        headers=headers,
+    ).json()
+
+    hits = client.get("/api/v1/topics/search?q=Particion").json()
+    assert len(hits) == 1
+    assert hits[0]["id"] == part["id"]
+    assert [b["title"] for b in hits[0]["breadcrumb"]] == ["Kafka"]
+
+    batch = client.post(
+        f"/api/v1/topics/{part['id']}/references/batch",
+        json={
+            "references": [
+                {
+                    "title": "Designing Data-Intensive Applications",
+                    "url": "ddia-cap11-streaming.pdf",
+                    "ref_type": "PDF",
+                    "note": "Cap 11: particiones y logs",
+                },
+                {
+                    "title": "Chat DeepSeek sobre Kafka",
+                    "url": "https://chat.deepseek.com/a/chat/s/123",
+                    "ref_type": "LLM_CHAT",
+                },
+                {
+                    "title": "Duplicado PDF",
+                    "url": "ddia-cap11-streaming.pdf",
+                    "ref_type": "PDF",
+                },
+            ]
+        },
+        headers=headers,
+    )
+    assert batch.status_code == 201
+    batch_data = batch.json()
+    assert len(batch_data["added"]) == 2
+    assert batch_data["skipped_urls"] == ["ddia-cap11-streaming.pdf"]
+
+    ref_id = batch_data["added"][0]["id"]
+    updated_ref = client.patch(
+        f"/api/v1/references/{ref_id}",
+        json={"is_completed": True, "note": "Leído hasta pág 420"},
+        headers=headers,
+    )
+    assert updated_ref.status_code == 200
+    assert updated_ref.json()["is_completed"] is True
+    assert updated_ref.json()["note"] == "Leído hasta pág 420"
+
+    checkin = client.post(
+        f"/api/v1/topics/{part['id']}/study-checkin",
+        json={"mark_learning": True},
+        headers=headers,
+    )
+    assert checkin.status_code == 200
+    checkin_data = checkin.json()
+    assert checkin_data["status"] == "LEARNING"
+    assert checkin_data["study_count"] == 1
+    assert checkin_data["completed_references_count"] == 1
+
+    today = client.get("/api/v1/study/today").json()
+    today_ids = {t["id"] for t in today}
+    assert kafka["id"] in today_ids
+    assert part["id"] in today_ids

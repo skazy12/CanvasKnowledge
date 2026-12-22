@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import {
   Download,
+  Flame,
   Kanban,
+  KeyRound,
   Layers,
   Menu,
   Moon,
@@ -12,16 +14,18 @@ import {
   Sun,
 } from "lucide-react";
 
-export type ViewMode = "kanban" | "canvas";
+export type ViewMode = "today" | "kanban" | "canvas";
 
 interface HeaderProps {
   searchQuery: string;
   onSearchChange: (value: string) => void;
   viewMode: ViewMode;
   onViewModeChange: (mode: ViewMode) => void;
+  todayCount: number;
   learnedCount: number;
   totalCount: number;
   onOpenNewTopic: () => void;
+  onOpenAuthModal: () => void;
   onExport: () => void;
   onToggleMobileTree: () => void;
   hasTopics: boolean;
@@ -44,9 +48,11 @@ export function Header({
   onSearchChange,
   viewMode,
   onViewModeChange,
+  todayCount,
   learnedCount,
   totalCount,
   onOpenNewTopic,
+  onOpenAuthModal,
   onExport,
   onToggleMobileTree,
   hasTopics,
@@ -113,7 +119,7 @@ export function Header({
               <div className="flex items-center gap-2">
                 <span className="text-sm font-bold tracking-tight text-main">CanvasKnowledge</span>
                 <span className="rounded-full border border-indigo-500/30 bg-indigo-500/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-indigo-500">
-                  v0.1
+                  v0.2
                 </span>
               </div>
               <p className="hidden text-[11px] text-muted-main sm:block">
@@ -158,6 +164,23 @@ export function Header({
           <div className="flex rounded-xl border border-main surface-elevated p-0.5">
             <button
               type="button"
+              onClick={() => onViewModeChange("today")}
+              className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition ${
+                viewMode === "today"
+                  ? "surface-card text-main shadow-sm"
+                  : "text-muted-main hover:text-main"
+              }`}
+            >
+              <Flame className="h-3.5 w-3.5 text-amber-500" />
+              <span className="hidden sm:inline">Hoy</span>
+              {todayCount > 0 && (
+                <span className="rounded-full bg-amber-500/15 px-1.5 py-0.2 text-[10px] font-semibold tabular-nums text-amber-500">
+                  {todayCount}
+                </span>
+              )}
+            </button>
+            <button
+              type="button"
               onClick={() => onViewModeChange("kanban")}
               className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition ${
                 viewMode === "kanban"
@@ -192,6 +215,16 @@ export function Header({
               <span className="hidden md:inline">Cargar guía</span>
             </button>
           )}
+
+          <button
+            type="button"
+            onClick={onOpenAuthModal}
+            title="Configurar token de acceso API"
+            aria-label="Configurar token de acceso API"
+            className="rounded-xl border border-main surface-elevated p-2 text-muted-main transition hover:text-main"
+          >
+            <KeyRound className="h-4 w-4" />
+          </button>
 
           <button
             type="button"

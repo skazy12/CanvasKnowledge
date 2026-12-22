@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ChevronRight, X } from "lucide-react";
-import { api } from "./api";
+import { api, AuthRequiredError, getStoredApiToken, setStoredApiToken } from "./api";
+import { AuthTokenModal } from "./components/AuthTokenModal";
 import { CanvasMapView } from "./components/CanvasMapView";
 import { ConfirmDialog } from "./components/ConfirmDialog";
 import { Header, type ViewMode } from "./components/Header";
 import { KanbanBoard } from "./components/KanbanBoard";
+import { TodayView } from "./components/TodayView";
 import { TopicDetailDrawer } from "./components/TopicDetailDrawer";
 import { TopicModal } from "./components/TopicModal";
 import { TreeSidebar } from "./components/TreeSidebar";
@@ -29,11 +31,14 @@ export function App() {
   const [treeRoots, setTreeRoots] = useState<TopicTreeNode[]>([]);
   const [fullTreeRoots, setFullTreeRoots] = useState<TopicTreeNode[]>([]);
   const [cards, setCards] = useState<KanbanCard[]>([]);
+  const [todayItems, setTodayItems] = useState<KanbanCard[]>([]);
   const [selectedRootId, setSelectedRootId] = useState<string | null>(null);
   const [leavesOnly, setLeavesOnly] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
-  const [viewMode, setViewMode] = useState<ViewMode>("kanban");
+  const [viewMode, setViewMode] = useState<ViewMode>("today");
   const [mobileTreeOpen, setMobileTreeOpen] = useState(false);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
 
   const [detailTopic, setDetailTopic] = useState<TopicDetail | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
@@ -49,7 +54,7 @@ export function App() {
 
   const refreshData = useCallback(async () => {
     try {
-      const [allTree, scopedTree, kanbanCards] = await Promise.all([
+      const [allTree, scopedTree, kanbanCards, today] = await Promise.all([
         api.getTree(null),
         selectedRootId ? api.getTree(selectedRootId) : api.getTree(null),
         api.getKanban({
@@ -57,10 +62,12 @@ export function App() {
           leavesOnly,
           query: searchQuery,
         }),
+        api.getStudyToday(),
       ]);
       setFullTreeRoots(allTree);
       setTreeRoots(scopedTree);
       setCards(kanbanCards);
+      setTodayItems(today);
       setErrorBanner(null);
     } catch (err) {
       setErrorBanner(err instanceof Error ? err.message : "Error al cargar los datos");
@@ -83,6 +90,15 @@ export function App() {
     }
   }, []);
 
+  const handleError = (err: unknown, fallback: string) => {
+    if (err instanceof AuthRequiredError) {
+      setAuthError(err.message);
+      setAuthModalOpen(true);
+      return;
+    }
+    setErrorBanner(err instanceof Error ? err.message : fallback);
+  };
+
   const handleStatusChange = async (topicId: string, status: TopicStatus) => {
     try {
       const updated = await api.updateTopic(topicId, { status });
@@ -91,7 +107,7 @@ export function App() {
       }
       await refreshData();
     } catch (err) {
-      setErrorBanner(err instanceof Error ? err.message : "No se pudo actualizar el estado");
+      handleError(err, "No se pudo actualizar el estado");
     }
   };
 
@@ -100,53 +116,110 @@ export function App() {
     description: string;
     status: TopicStatus;
   }) => {
-    await api.createTopic({
-      parent_id: modalTarget.parentId,
-      title: payload.title,
-      description: payload.description,
-      status: payload.status,
-    });
-    await refreshData();
+    try {
+      await api.createTopic({
+        parent_id: modalTarget.parentId,
+        title: payload.title,
+        description: payload.description,
+        status: payload.status,
+      });
+      await refreshData();
+    } catch (err) {
+      handleError(err, "No se pudo crear el tema");
+    }
   };
 
   const handleUpdateTopic = async (
     topicId: string,
-    payload: { title?: string; description?: string; status?: TopicStatus; cheat_sheet?: string }
+    payload: {
+      title?: string;
+      description?: string;
+      status?: TopicStatus;
+      cheat_sheet?: string;
+      is_daily_focus?: boolean;
+    }
   ) => {
-    const updated = await api.updateTopic(topicId, payload);
-    setDetailTopic(updated);
-    await refreshData();
+    try {
+      const updated = await api.updateTopic(topicId, payload);
+      setDetailTopic(updated);
+      await refreshData();
+    } catch (err) {
+      handleError(err, "No se pudo actualizar el tema");
+    }
+  };
+
+  const handleStudyCheckin = async (topicId: string) => {
+    try {
+      const updated = await api.studyCheckin(topicId, { mark_learning: true });
+      if (detailTopic?.id === topicId) {
+        setDetailTopic(updated);
+      }
+      await refreshData();
+    } catch (err) {
+      handleError(err, "No se pudo registrar la sesión de estudio");
+    }
   };
 
   const handleCreateChildFromDrawer = async (parentId: string, title: string) => {
-    await api.createTopic({
-      parent_id: parentId,
-      title,
-      description: "",
-      status: "TO_LEARN",
-    });
-    const refreshed = await api.getTopic(parentId);
-    setDetailTopic(refreshed);
-    await refreshData();
+    try {
+      await api.createTopic({
+        parent_id: parentId,
+        title,
+        description: "",
+        status: "TO_LEARN",
+      });
+      const refreshed = await api.getTopic(parentId);
+      setDetailTopic(refreshed);
+      await refreshData();
+    } catch (err) {
+      handleError(err, "No se pudo crear el subtema");
+    }
   };
 
   const handleAddReference = async (
     topicId: string,
-    payload: { title: string; url: string; ref_type: ReferenceType }
+    payload: { title: string; url: string; ref_type: ReferenceType; note?: string }
   ) => {
-    await api.addReference(topicId, payload);
-    const refreshed = await api.getTopic(topicId);
-    setDetailTopic(refreshed);
-    await refreshData();
+    try {
+      await api.addReference(topicId, payload);
+      const refreshed = await api.getTopic(topicId);
+      setDetailTopic(refreshed);
+      await refreshData();
+    } catch (err) {
+      if (err instanceof AuthRequiredError) {
+        handleError(err, "Token requerido");
+      }
+      throw err;
+    }
+  };
+
+  const handleUpdateReference = async (
+    refId: string,
+    payload: { is_completed?: boolean; note?: string }
+  ) => {
+    try {
+      await api.updateReference(refId, payload);
+      if (detailTopic) {
+        const refreshed = await api.getTopic(detailTopic.id);
+        setDetailTopic(refreshed);
+      }
+      await refreshData();
+    } catch (err) {
+      handleError(err, "No se pudo actualizar la referencia");
+    }
   };
 
   const handleDeleteReference = async (refId: string) => {
-    await api.deleteReference(refId);
-    if (detailTopic) {
-      const refreshed = await api.getTopic(detailTopic.id);
-      setDetailTopic(refreshed);
+    try {
+      await api.deleteReference(refId);
+      if (detailTopic) {
+        const refreshed = await api.getTopic(detailTopic.id);
+        setDetailTopic(refreshed);
+      }
+      await refreshData();
+    } catch (err) {
+      handleError(err, "No se pudo eliminar la referencia");
     }
-    await refreshData();
   };
 
   const handleConfirmDelete = async () => {
@@ -197,11 +270,16 @@ export function App() {
         onSearchChange={setSearchQuery}
         viewMode={viewMode}
         onViewModeChange={setViewMode}
+        todayCount={todayItems.length}
         learnedCount={totals.learned}
         totalCount={totals.total}
         onOpenNewTopic={() =>
           setModalTarget({ open: true, parentId: null, parentTitle: null })
         }
+        onOpenAuthModal={() => {
+          setAuthError(null);
+          setAuthModalOpen(true);
+        }}
         onExport={() => void handleExport()}
         onToggleMobileTree={() => setMobileTreeOpen(true)}
         hasTopics={fullTreeRoots.length > 0}
@@ -321,7 +399,17 @@ export function App() {
             </div>
           )}
 
-          {viewMode === "kanban" ? (
+          {viewMode === "today" ? (
+            <TodayView
+              items={todayItems}
+              onOpenDetail={(id) => void openDetail(id)}
+              onToggleDailyFocus={(id, nextVal) =>
+                void handleUpdateTopic(id, { is_daily_focus: nextVal })
+              }
+              onStudyCheckin={(id) => void handleStudyCheckin(id)}
+              onSwitchToKanban={() => setViewMode("kanban")}
+            />
+          ) : viewMode === "kanban" ? (
             <KanbanBoard
               cards={cards}
               leavesOnly={leavesOnly}
@@ -361,10 +449,26 @@ export function App() {
         onClose={() => setDetailTopic(null)}
         onSelectTopic={(id) => void openDetail(id)}
         onUpdateTopic={handleUpdateTopic}
+        onStudyCheckin={handleStudyCheckin}
         onCreateChild={handleCreateChildFromDrawer}
         onAddReference={handleAddReference}
+        onUpdateReference={handleUpdateReference}
         onDeleteReference={handleDeleteReference}
         onRequestDelete={(topic) => setDeleteTarget(topic)}
+      />
+
+      <AuthTokenModal
+        open={authModalOpen}
+        initialToken={getStoredApiToken()}
+        errorMessage={authError}
+        onClose={() => setAuthModalOpen(false)}
+        onSaveToken={async (token) => {
+          if (token.trim()) {
+            await api.verifyToken(token);
+          }
+          setStoredApiToken(token);
+          setAuthError(null);
+        }}
       />
 
       <ConfirmDialog

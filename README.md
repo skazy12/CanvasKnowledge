@@ -1,15 +1,17 @@
-# CanvasKnowledge (v0.1)
+# CanvasKnowledge (v0.2)
 
-Herramienta personal ligera para organizar temarios de estudio extensos (AWS, Ingeniería de Datos, Arquitectura de Software, Inglés C1, etc.) mediante un **árbol jerárquico infinito** conectado a un **tablero Kanban** (`Por aprender` | `Aprendiendo` | `Aprendido`) y una **vista Canvas**.
+Herramienta personal ligera para organizar temarios de estudio extensos (AWS, Ingeniería de Datos, Arquitectura de Software, Inglés C1, etc.) mediante un **árbol jerárquico infinito** conectado a una cola diaria **"Hoy"**, un **tablero Kanban** (`Por aprender` | `Aprendiendo` | `Aprendido`) y una **vista Canvas**.
 
-## Características v0.1
+## Características v0.2
 
+- **Cola diaria "Hoy" + Check-in de estudio:** Marca temas en foco diario y registra sesiones de estudio para saber qué retomar cada día.
 - **Subtemas infinitos (recursivos):** Divide cualquier tema en subtemas hasta llegar a unidades atómicas. El progreso (`%`) de las ramas padres se calcula automáticamente desde los nodos hoja.
 - **Tablero Kanban + Mapa Canvas:** Arrastra tarjetas entre columnas, filtra por rama del temario o enfoca únicamente en temas finales (hojas).
-- **Referencias concretas:** Guarda enlaces a documentación, videos, libros o cursos en cada nodo.
-- **Chuleta rápida en Markdown:** Resumen corto y práctico por tema con vista previa y edición directa.
-- **Respaldo portátil:** Base de datos SQLite en modo `WAL` + botón de exportación completa a JSON.
-- **Preparado para v0.2:** Modelo limpio pensado para exponer un servidor **MCP** y una **bitácora de proyectos** en la siguiente versión.
+- **Referencias multi-fuente con progreso:** Guarda enlaces a YouTube, chats de LLMs (ChatGPT/DeepSeek), webs, documentación, cursos o nombres de PDFs locales, con checkbox de completado y nota corta de 1 línea.
+- **Chuleta rápida en Markdown:** Resumen corto y práctico editable manualmente conforme ganas dominio de cada tema.
+- **MCP ligero para Antigravity / Codex:** Servidor `stdio` en [`mcp/`](mcp/README.md) para buscar temas y añadir fuentes por lenguaje natural sin copiar enlaces manualmente.
+- **Token opcional (`CANVAS_API_TOKEN`):** Protege escrituras y respaldos cuando expones la app en tu red local.
+- **Respaldo portátil:** Base de datos SQLite en modo `WAL` + exportación completa a JSON.
 
 ## Stack
 

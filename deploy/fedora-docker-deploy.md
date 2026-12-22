@@ -46,7 +46,16 @@ cd CanvasKnowledge
 
 ---
 
-## 3. Construir y levantar el contenedor
+## 3. Configurar token opcional y levantar el contenedor
+
+*(Opcional pero recomendado en LAN)* Crea un archivo `.env` en `/srv/homelab/CanvasKnowledge` a partir de `.env.example` para proteger las escrituras con Bearer token:
+
+```bash
+cp .env.example .env
+# Edita .env y asigna un valor seguro a CANVAS_API_TOKEN
+```
+
+Construye y levanta el contenedor:
 
 ```bash
 docker compose up -d --build
