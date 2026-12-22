@@ -40,7 +40,15 @@ codex mcp add canvasknowledge `
   -- D:\server_fedora\projects\CanvasKnowledge\mcp\.venv\Scripts\python.exe D:\server_fedora\projects\CanvasKnowledge\mcp\server.py
 ```
 
-## 4. Ejemplos de uso en lenguaje natural
+## 4. Herramientas disponibles (control total)
+
+- **Temas y subtemas:** `list_curriculum_tree`, `search_topics`, `get_topic_details`, `create_topic`, `update_topic` (editar, cambiar estado o mover de rama), `delete_topic` (requiere `confirm=True`).
+- **Chuletas Markdown:** `update_cheat_sheet` (modos `append` para añadir sin borrar tus notas manuales, o `replace`).
+- **Fuentes / Referencias:** `add_references` (en lote con deduplicación), `update_reference`, `mark_reference_progress`, `delete_reference`.
+- **Estudio diario y tablero:** `get_study_today`, `log_study_session`, `get_kanban_board`.
+- **Respaldo y salud:** `export_curriculum`, `health_check`.
+
+## 5. Ejemplos de uso en lenguaje natural
 
 - *"Revisa mi árbol en CanvasKnowledge, busca 2 videos de YouTube y la documentación oficial sobre particionamiento en Kafka y agrégalos al subtema correspondiente."*
 - *"Guarda este chat de DeepSeek en mi tema de Window Functions: `https://chat.deepseek.com/...`"*
