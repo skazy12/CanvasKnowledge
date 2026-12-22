@@ -4,7 +4,6 @@ import {
   Flame,
   Kanban,
   KeyRound,
-  Layers,
   Menu,
   Moon,
   Network,
@@ -13,6 +12,7 @@ import {
   Sparkles,
   Sun,
 } from "lucide-react";
+import { BrandLogo } from "./BrandLogo";
 
 export type ViewMode = "today" | "kanban" | "canvas";
 
@@ -112,9 +112,7 @@ export function Header({
           </button>
 
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-sm">
-              <Layers className="h-4 w-4" />
-            </div>
+            <BrandLogo className="h-9 w-9 shrink-0 rounded-xl shadow-sm" />
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-sm font-bold tracking-tight text-main">CanvasKnowledge</span>

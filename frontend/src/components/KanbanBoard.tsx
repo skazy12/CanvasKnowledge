@@ -85,7 +85,7 @@ export function KanbanBoard({
   };
 
   return (
-    <div className="flex h-full flex-col gap-4">
+    <div className="flex min-h-0 flex-1 flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-sm font-semibold text-main">Tablero de dominio</h2>
@@ -105,7 +105,7 @@ export function KanbanBoard({
         </label>
       </div>
 
-      <div className="grid flex-1 grid-cols-1 gap-4 md:grid-cols-3">
+      <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 md:grid-cols-3">
         {COLUMNS.map((col) => {
           const colCards = cards.filter((c) => c.status === col.status);
           const isOver = dragOverCol === col.status;
@@ -120,7 +120,7 @@ export function KanbanBoard({
               onDragLeave={() => setDragOverCol((prev) => (prev === col.status ? null : prev))}
               onDrop={(e) => handleDrop(e, col.status)}
               aria-label={col.title}
-              className={`flex min-h-[360px] flex-col rounded-2xl border p-3 transition ${
+              className={`flex max-h-[460px] min-h-[260px] flex-col rounded-2xl border p-3 transition md:max-h-none md:min-h-0 ${
                 isOver
                   ? "border-indigo-500 bg-indigo-500/8"
                   : "border-main surface-elevated/60"

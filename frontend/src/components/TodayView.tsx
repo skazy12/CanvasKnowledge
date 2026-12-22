@@ -27,7 +27,7 @@ export function TodayView({
   onSwitchToKanban,
 }: TodayViewProps) {
   return (
-    <div className="flex h-full flex-col gap-4">
+    <div className="flex min-h-0 flex-1 flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="flex items-center gap-2 text-sm font-semibold text-main">
@@ -58,7 +58,8 @@ export function TodayView({
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <div className="scroller min-h-0 flex-1 overflow-y-auto pr-1">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
           {items.map((item) => (
             <article
               key={item.id}
@@ -131,6 +132,7 @@ export function TodayView({
               </div>
             </article>
           ))}
+          </div>
         </div>
       )}
     </div>

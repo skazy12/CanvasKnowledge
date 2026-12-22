@@ -264,7 +264,7 @@ export function App() {
   );
 
   return (
-    <div className="flex min-h-screen flex-col surface-canvas text-main">
+    <div className="flex h-screen flex-col overflow-hidden surface-canvas text-main">
       <Header
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
@@ -295,9 +295,9 @@ export function App() {
         </div>
       )}
 
-      <div className="flex flex-1 overflow-hidden">
+      <div className="flex min-h-0 flex-1 overflow-hidden">
         {/* Desktop Sidebar */}
-        <aside className="hidden w-72 shrink-0 border-r border-main surface-card lg:block">
+        <aside className="hidden h-full w-72 shrink-0 overflow-hidden border-r border-main surface-card lg:block">
           <TreeSidebar
             roots={fullTreeRoots}
             selectedRootId={selectedRootId}
@@ -355,7 +355,7 @@ export function App() {
         )}
 
         {/* Main Workspace */}
-        <main className="flex min-w-0 flex-1 flex-col p-4 lg:p-6">
+        <main className="scroller flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto p-4 lg:p-6">
           {/* Active scope banner */}
           {activeScopeNode && (
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-main surface-card px-4 py-2.5">

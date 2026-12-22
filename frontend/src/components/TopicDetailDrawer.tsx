@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import {
   BookOpen,
   Check,
@@ -93,6 +93,7 @@ export function TopicDetailDrawer({
   onRequestDelete,
 }: TopicDetailDrawerProps) {
   const headingId = useId();
+  const descRef = useRef<HTMLTextAreaElement | null>(null);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [cheatSheet, setCheatSheet] = useState("");
@@ -123,6 +124,13 @@ export function TopicDetailDrawer({
       setRefError(null);
     }
   }, [topic]);
+
+  useEffect(() => {
+    const el = descRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.max(el.scrollHeight, 84)}px`;
+  }, [description, topic?.id]);
 
   useEffect(() => {
     if (!topic) return;
@@ -309,13 +317,14 @@ export function TopicDetailDrawer({
                     Objetivo de aprendizaje
                   </label>
                   <textarea
+                    ref={descRef}
                     id="drawer-desc"
-                    rows={2}
+                    rows={3}
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
                     onBlur={handleSaveMeta}
                     placeholder="Define de forma concreta qué necesitas dominar en este nodo..."
-                    className="w-full resize-none rounded-xl border border-main surface-elevated px-3 py-2 text-sm text-main outline-none focus:border-indigo-500"
+                    className="w-full resize-none overflow-hidden rounded-xl border border-main surface-elevated px-3 py-2.5 text-sm leading-relaxed text-main outline-none focus:border-indigo-500"
                   />
                 </div>
               </section>

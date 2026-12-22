@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="ck-bg" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4F46E5" />
+      <stop offset="55%" stop-color="#7C3AED" />
+      <stop offset="100%" stop-color="#06B6D4" />
+    </linearGradient>
+    <linearGradient id="ck-ring" x1="16" y1="14" x2="48" y2="50" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.95" />
+      <stop offset="100%" stop-color="#E0F2FE" stop-opacity="0.85" />
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#ck-bg)" />
+  <rect x="4" y="4" width="56" height="56" rx="13" stroke="#FFFFFF" stroke-opacity="0.2" stroke-width="1.5" />
+  <path
+    d="M20 22L32 15L44 22V38L32 49L20 38V22Z"
+    stroke="url(#ck-ring)"
+    stroke-width="2.6"
+    stroke-linejoin="round"
+  />
+  <path d="M32 15V31M32 31L21 37.5M32 31L43 37.5" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" />
+  <circle cx="32" cy="15" r="3.4" fill="#38BDF8" stroke="#FFFFFF" stroke-width="1.6" />
+  <circle cx="20.5" cy="38" r="3" fill="#FFFFFF" />
+  <circle cx="43.5" cy="38" r="3" fill="#FFFFFF" />
+  <circle cx="32" cy="31" r="4.2" fill="#FFFFFF" />
+  <circle cx="32" cy="31" r="1.8" fill="#4F46E5" />
+</svg>
